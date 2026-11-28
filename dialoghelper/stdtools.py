@@ -2,7 +2,6 @@ from dialoghelper import *
 from dialoghelper.solveitskill import *
 from fastcore.tools import *
 from fastcore.funccall import call_func_async
-from toolslm.inspecttools import *
 from pyskills import *
 from rgapi import *
 from exhash.skill import *
