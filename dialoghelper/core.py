@@ -537,10 +537,8 @@ async def import_dlg(
 async def run_code_interactive(
     code:str # Code to have user run
 ):
-    """Insert code into user's dialog and request for the user to run it. Use other functions where possible, 
-    but if they can not find needed information, *ALWAYS* use this instead of guessing or giving up.
-    IMPORTANT: This tool is TERMINAL - after calling it, you MUST stop all tool usage 
-    and wait for user response. Never call additional tools after this one."""
+    """Insert code into user's dialog and request for the user to run it. Use other functions where possible, but if they can not find needed information, *ALWAYS* use this instead of guessing or giving up.
+    IMPORTANT: This tool is TERMINAL - after calling it, you MUST stop all tool usage and wait for user response. Never call additional tools after this one."""
     await add_msg('# Please run this:\n'+code, msg_type='code')
     return {'success': "CRITICAL: Message added to user dialog. STOP IMMEDIATELY. Do NOT call any more tools. Wait for user to run code and respond."}
 
