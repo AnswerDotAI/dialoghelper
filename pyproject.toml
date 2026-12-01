@@ -34,11 +34,8 @@ dependencies = [
 Repository = "https://github.com/AnswerDotAI/dialoghelper"
 Documentation = "https://AnswerDotAI.github.io/dialoghelper"
 
-[project.entry-points.nbdev]
-dialoghelper = "dialoghelper._modidx:d"
-
 [project.optional-dependencies]
-dev = ['tracefunc', 'nbdev', 'rustygate>=0.1.53']
+dev = ['tracefunc', 'fastship', 'rustygate>=0.1.53']
 
 [tool.setuptools.dynamic]
 version = {attr = "dialoghelper.__version__"}
@@ -46,14 +43,22 @@ version = {attr = "dialoghelper.__version__"}
 [tool.setuptools.packages.find]
 include = ["dialoghelper"]
 
+[tool.fastship]
+to-meta = ["export"]
+allowed-metadata-keys = ['solveit']
+allowed-cell-metadata-keys = ['solveit_ai']
+math = "dollars"
+title = "dialoghelper"
+site-url = "https://AnswerDotAI.github.io/dialoghelper"
+description = "Helper functions for solveit dialogs"
+open-graph = true
+twitter-card = true
+toc = true
+exclude = ["data"]
 [project.entry-points.pyskills]
 "dialoghelper.solveitskill" = "dialoghelper.solveitskill"
 
-[tool.nbdev]
-to_meta = ["export"]
-allowed_metadata_keys = ['solveit']
-allowed_cell_metadata_keys = ['solveit_ai']
-
-
+[project.entry-points.fastship]
+dialoghelper = "dialoghelper._modidx:d"
 [tool.chkstyle]
 skip_paths = ["_modidx.py"]

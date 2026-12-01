@@ -3,7 +3,6 @@ _docs/
 o200k.pkl
 SOLVEIT.ipynb
 tags
-nbs/sidebar.yml
 *.swp
 data
 *.bak
