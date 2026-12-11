@@ -2,6 +2,14 @@
 
 <!-- do not remove -->
 
+## 0.2.55
+
+### New Features
+
+- Remove unused toolslm dependency ([#272](https://github.com/AnswerDotAI/dialoghelper/pull/272)), thanks to [@jph00](https://github.com/jph00)
+- Add rget/rpost/rpatch/rdelete helpers, `list_models`, and prompt functions ([#271](https://github.com/AnswerDotAI/dialoghelper/issues/271))
+
+
 
 ## 0.2.53
 
