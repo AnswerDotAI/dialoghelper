@@ -20,7 +20,7 @@ dependencies = [
   'ipymini>=0.1.28',
   'jupyasyncclient>=0.2.23',
   'python-fastllm',
-  'pyskills>=0.0.35',
+  'pyskills>=0.0.48',
   'rgapi>=0.1.8',
   "exhash>=0.3.14",
   "safepyrun>=0.0.23",
