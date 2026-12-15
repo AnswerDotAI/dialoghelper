@@ -2,6 +2,13 @@
 
 <!-- do not remove -->
 
+## 0.2.56
+
+### New Features
+
+- Trim dependencies, retire bootstrap extension, and harden solve_auth ([#274](https://github.com/AnswerDotAI/dialoghelper/pull/274)), thanks to [@jph00](https://github.com/jph00)
+
+
 ## 0.2.55
 
 ### New Features
