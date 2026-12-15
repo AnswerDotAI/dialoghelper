@@ -6,7 +6,7 @@ For LLM editing workflows, message addressing, and safe edit patterns, read `doc
 
 Optional extras keep base installs lean: install `dialoghelper[capture]` (`pillow`) for browser screen capture (`dialoghelper.capture`) and `dialoghelper[ast]` (`ast-grep-cli`, `ast-grep-py`) for AST search and rewrite (`ast_py`, `ast_grep`, `msg_ast_replace` in `dialoghelper.utils`)."""
 
-__version__ = "0.2.56"
+__version__ = "0.2.57"
 
 
 
