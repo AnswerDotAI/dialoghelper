@@ -8,32 +8,51 @@ Docs: https://AnswerDotAI.github.io/dialoghelper/solve_auth.md"""
 __all__ = ['solve_signin_rt', 'SolveSigninError', 'setup_solve_signin', 'sub_from_signin']
 
 # %% #3ab8149a
-import os, json, httpx, jwt
+import os, json, httpx2, jwt
+from urllib.parse import urlparse
 
 # %% #b8dad395
 class SolveSigninError(Exception): pass
 
 _AUTH_URL = 'https://auth.solve.it.com/request_signin'
+_REQ_ID_KEY = '_solve_signin_req_id'
 
 def _key(): return os.environ['AAI_USER_KEY']
 def _app_url(port): return f'https://{json.loads(os.environ["PUBLIC_DOMAINS"])[str(port)]}'
 
+def _auth_url():
+    p = urlparse(os.environ.get('BASE_URL', ''))
+    return f'{p.scheme}://auth.{p.netloc}/request_signin' if p.netloc else _AUTH_URL
+
 # %% #b8c32209
 solve_signin_rt = '/solve_signin'
-def setup_solve_signin(app, port=8000, callback_rt='/signin_completed', email_re = None, hd_re = None):
-    "Add /solve_signin route to `app` that redirects to Google via SolveIt auth"
+def setup_solve_signin(app, port=8000, callback_rt='/signin_completed', email_re=None, hd_re=None):
+    "Add /solve_signin route to `app` that redirects to Google via SolveIt auth and binds `req_id` to `session`"
     from starlette.responses import RedirectResponse
     callback = _app_url(port) + callback_rt
+    url = _auth_url()
     @app.route(solve_signin_rt)
-    def solve_signin():
-        r = httpx.post(_AUTH_URL, headers={'Authorization': _key()}, json={'callback_url': callback, 'email_re': email_re, 'hd_re':hd_re})
-        return RedirectResponse(r.json()['signin_url'])
+    def solve_signin(session):
+        r = httpx2.post(url, headers={'Authorization': _key()}, json={'callback_url': callback, 'email_re': email_re, 'hd_re': hd_re})
+        r.raise_for_status()
+        data = r.json()
+        session[_REQ_ID_KEY] = data['req_id']
+        return RedirectResponse(data['signin_url'])
 
 # %% #69a137b0
-def sub_from_signin(session, signin_reply):
-    "Decode signin JWT, validate, and return Google sub ID. Raises SolveSigninError on failure."
+def sub_from_signin(session, signin_reply, launcher_only:bool=False):
+    "Decode signin JWT, verify session `req_id` (and optionally launcher `sub`), and return Google sub ID. Raises SolveSigninError on failure."
+    if not signin_reply: raise SolveSigninError('Missing signin_reply')
+    expected_req = session.pop(_REQ_ID_KEY, None)
+    if not expected_req: raise SolveSigninError('Missing sign-in request ID in session')
     try:
         payload = jwt.decode(signin_reply, _key(), algorithms=['HS256'])
+        if str(payload.get('req_id', '')) != str(expected_req):
+            raise SolveSigninError('Sign-in request ID mismatch')
         if 'err' in payload: raise SolveSigninError(payload['err'])
-        return str(payload['sub'])
+        if 'sub' not in payload: raise SolveSigninError('Missing sub in signin reply')
+        sub = str(payload['sub'])
+        if launcher_only and sub != _key().split(':')[0]:
+            raise SolveSigninError('Authenticated account does not match launcher')
+        return sub
     except jwt.PyJWTError as e: raise SolveSigninError(f'JWT validation failed: {e}') from e

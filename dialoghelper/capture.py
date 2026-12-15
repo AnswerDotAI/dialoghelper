@@ -1,4 +1,6 @@
-"""Screen Capture.
+"""Screen capture helpers for Solveit dialogs (requires optional `dialoghelper[capture]` extra).
+
+`start_share` asks the browser to share a screen or window, which the user picks. `capture_screen` then grabs a frame of it. Both send `screenshot.js` with their `browser` call, so no setup step is needed. Requires the optional `capture` extra (`pip install 'dialoghelper[capture]'`, which installs `pillow`).
 
 Docs: https://AnswerDotAI.github.io/dialoghelper/capture.md"""
 

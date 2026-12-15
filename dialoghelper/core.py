@@ -29,16 +29,11 @@ from comm import create_comm
 from IPython.display import Markdown,HTML
 from urllib.parse import urlencode
 from jupyasyncclient import CommTransport, http_client, request_json
-from safepyrun import load_ipython_extension
 from fastcore.tools import *
 from fastcore.nbio import item2xml
 
 # %% #eb1636a6
 dh_settings = dict(kid=os.environ.get('JUPYGATE_KERNEL_ID'))
-
-# %% #f5cd76ed
-try: load_ipython_extension(get_ipython())
-except NameError: pass
 
 # %% #d30b0b15
 def _http_options():
@@ -621,11 +616,10 @@ async def run_prompt(
     msgid:str=None, # Prompt message to run; with `text`, the message the context ends at (default: the calling cell)
     text:str=None, # Prompt text to answer without saving anything in the dialog
     tools:list=None, # Tools to allow; None inherits dialog defaults, [] disables automatic tools
-    show:bool=True, # Print the reply as it streams?
     kid:str=None, # Kernel whose dialog holds the prompt (default: this one); with `text` and another dialog's kernel, pass `msgid`
     mode:str=None, # Framing for this turn; otherwise the invoking turn's mode or the dialog's saved mode
 )->str: # The reply, in its stored format
-    "Run a prompt message, or answer `text` with the dialog as context, and return the reply"
+    "Run a prompt message, or answer `text` with the dialog as context, and return the final Markdown without printing it"
     body = dict(cell=msgid) if text is None else dict(text=text, msgid=msgid or await _caller())
     if tools is not None: body['tools'] = tools
     if mode is not None: body['mode'] = mode
@@ -634,7 +628,6 @@ async def run_prompt(
         async for line in r.aiter_lines():
             d = json.loads(line)
             if 'reply' in d: return d['reply']
-            if show: print(d['text'], end='', flush=True)
 
 # %% #1b0ae07d
 async def list_models(

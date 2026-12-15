@@ -5,7 +5,6 @@ notation: /why
 
 - dialog: notebook of note, code, prompt and raw messages; open: changes live in browser; closed: on disk
 - `await` every call
-- `py` tool returns stdout only: print each of several results
 - `doc()` each function before first use; failed call: stop, ask user; never retry with guessed arguments
 - message id: stable, e.g. `a9cb5512`; Markdown link target `#_a9cb5512`
 - current message: running cell; in a tool call, prompt being answered
