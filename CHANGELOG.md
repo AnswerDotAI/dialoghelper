@@ -2,6 +2,13 @@
 
 <!-- do not remove -->
 
+## 0.2.57
+
+### New Features
+
+- Add protect_app with Solveit instance-role access control and lazy PIL import in capture ([#275](https://github.com/AnswerDotAI/dialoghelper/pull/275)), thanks to [@jph00](https://github.com/jph00)
+
+
 ## 0.2.56
 
 ### New Features
