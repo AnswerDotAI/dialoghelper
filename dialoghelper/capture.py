@@ -15,7 +15,7 @@ from fastcore.all import *
 from importlib import resources
 from io import BytesIO
 
-import base64,PIL.Image
+import base64
 
 # %% #4591f71d
 _share_js = (resources.files('dialoghelper')/'screenshot.js').read_text()
@@ -27,6 +27,7 @@ async def start_share():
 # %% #5c81465d
 async def capture_screen(timeout=15):
     "Capture the shared screen as a PIL image."
+    import PIL.Image
     res = await browser(_share_js + 'done(await getScreenshot())', timeout=timeout)
     if not res: raise RuntimeError('No screen is being shared: call `start_share` first')
     return PIL.Image.open(BytesIO(base64.b64decode(res.split(',')[1])))
