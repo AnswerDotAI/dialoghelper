@@ -26,7 +26,6 @@ from fastcore.xtras import str_diff
 from inspect import currentframe
 import httpx2
 from comm import create_comm
-from IPython.display import Markdown,HTML
 from urllib.parse import urlencode
 from jupyasyncclient import CommTransport, http_client, request_json
 from fastcore.tools import *
@@ -674,11 +673,21 @@ If the user wants more info, give them a link to https://gist.github.com/jph00/{
     return pre + (await GhApi().gist_file(_ref_gist_id))['content']
 
 # %% #70ec67db
+class _HTML:
+    def __init__(self, data): self.data = data
+    def _repr_html_(self): return self.data
+    def __repr__(self): return f'HTML({self.data})'
+
+class _Markdown:
+    def __init__(self, data): self.data = data
+    def _repr_markdown_(self): return self.data
+    def __repr__(self): return f'Markdown({self.data})'
+
 async def dialog_link(
     dname:str='', # Gateway-relative dialog path; empty for in-page anchor link
     msg_id:str=None # Optional message id to scroll to
 ):
-    """Return an IPython HTML link to open a dialog in Solveit.
+    """Return an HTML link to open a dialog in Solveit.
     After calling this, output the resulting HTML anchor tag exactly as returned—do not wrap in a fenced code block or convert to markdown link format."""
     if not (dname or msg_id): return 'err: no dname or msg_id'
     url = ''
@@ -687,5 +696,5 @@ async def dialog_link(
         if not dname.endswith('.ipynb'): dname += '.ipynb'
         url += f"/dialog_?{urlencode({'name': dname})}"
     if msg_id: url += '#_'+_mid(msg_id)  # the fragment targets the DOM id, which carries a `_` prefix
-    return HTML(f'<a href="{url}" target="_blank">{dname}</a>') if dname else Markdown(f'[{url}]({url})')
+    return _HTML(f'<a href="{url}" target="_blank">{dname}</a>') if dname else _Markdown(f'[{url}]({url})')
 
