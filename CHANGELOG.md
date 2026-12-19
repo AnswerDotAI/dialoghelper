@@ -2,6 +2,13 @@
 
 <!-- do not remove -->
 
+## 0.2.58
+
+### New Features
+
+- Remove IPython dependency ([#276](https://github.com/AnswerDotAI/dialoghelper/pull/276)), thanks to [@jph00](https://github.com/jph00)
+
+
 ## 0.2.57
 
 ### New Features
