@@ -4,7 +4,6 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dialoghelper"
-dynamic = ["version"]
 description = "Helper functions for solveit dialogs"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -25,6 +24,7 @@ dependencies = [
   'safecmd>=0.1.17',
   'httpx2', 'comm', 'pyjwt', 'tracefunc',
 ]
+version = "0.2.58"
 
 [project.urls]
 Repository = "https://github.com/AnswerDotAI/dialoghelper"
@@ -34,9 +34,6 @@ Documentation = "https://AnswerDotAI.github.io/dialoghelper"
 capture = ['pillow']
 ast = ['ast-grep-cli', 'ast-grep-py']
 dev = ['fastship', 'rustygate>=0.1.53']
-
-[tool.setuptools.dynamic]
-version = {attr = "dialoghelper.__version__"}
 
 [tool.setuptools.packages.find]
 include = ["dialoghelper"]
