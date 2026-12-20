@@ -2,6 +2,13 @@
 
 <!-- do not remove -->
 
+## 0.2.59
+
+### Bug Fixes
+
+- Include truncation markers in find_msgs and view_dlg preview limits ([#277](https://github.com/AnswerDotAI/dialoghelper/pull/277)), thanks to [@jph00](https://github.com/jph00)
+
+
 ## 0.2.58
 
 ### New Features
