@@ -170,12 +170,6 @@ async def read_msg(
     return res
 
 # %% #c7d57efa
-def _trunc_middle(s, limit=500, msg='\n…TRUNCATED…\n'):
-    "Middle-out truncation, keeping both ends of `s`"
-    if len(s) <= limit: return s
-    i = limit//2
-    return s[:i] + msg + s[len(s)-(limit-i):]
-
 def _msgs2xml(ds, ids=True):
     "Message dicts as concise XML, in the shared `item2xml` grammar"
     its = [item2xml({'note':'markdown'}.get(d['msg_type'], d['msg_type']), d.get('content',''), d.get('output') or '',
@@ -201,7 +195,7 @@ async def find_msgs(
     as_xml:bool=False, # Use concise unescaped XML output format
     nums:bool=False, # Show line numbers?
     trunc_out:bool=False, # Middle-out truncate code output to 100 characters?
-    trunc_in:bool=False, # Middle-out truncate cell content to 80 characters?
+    trunc_in:bool=False, # Middle-out truncate cell content to 160 characters?
     headers_only:bool=False, # Only return note messages that are headers (first line only); cannot be used together with `header_section`
     header_section:str=None, # Find section starting with this header; returns it plus all children
     include_skipped:bool=False, # Include messages hidden from AI (skipped)?
@@ -222,8 +216,8 @@ async def find_msgs(
         if include_meta: flds |= {'meta','skipped','pinned','bookmark','i_collapsed','o_collapsed','heading_collapsed'}
         o = AttrDict({k:v for k,v in o.items() if k in flds})
         if nums: o['content'] = '\n'.join(f'{i+1:6d} │ {l}' for i,l in enumerate(o['content'].splitlines()))
-        if trunc_in: o['content'] = _trunc_middle(o['content'], 160, msg='\n…\n')
-        if trunc_out and isinstance(o.get('output'), str) and o['msg_type']!='prompt': o['output'] = _trunc_middle(o['output'], 100, msg='\n…\n')
+        if trunc_in: o['content'] = trunc_ctr(o['content'], 160, marker='\n…\n')
+        if trunc_out and isinstance(o.get('output'), str) and o['msg_type']!='prompt': o['output'] = trunc_ctr(o['output'], 100, marker='\n…\n')
         if headers_only: o['content'] = o['content'].split('\n', 1)[0] + ('\n<TRUNCATED>' if '\n' in o['content'] else '')
         res.append(o)
     return _msgs2xml(res) if as_xml else res
@@ -235,7 +229,7 @@ async def view_dlg(
     nums:bool=False, # Whether to show line numbers
     include_output:bool=False, # Include output in returned dict?
     trunc_out:bool=True, # Middle-out truncate code output to 100 characters (only applies if `include_output`)?
-    trunc_in:bool=False, # Middle-out truncate cell content to 80 characters?
+    trunc_in:bool=False, # Middle-out truncate cell content to 160 characters?
     include_skipped:bool=False, # Include messages hidden from AI (skipped)?
 ) -> str:
     "Concise XML view of all messages (optionally filtered by type), not including metadata. Often it is more efficient to call this to see the whole dialog at once (including line numbers if needed), instead of running `find_msgs` or `view_msg` multiple times."
