@@ -57,11 +57,10 @@ def fmt_trace(traces):
         if isinstance(val, tuple): return f"`{val[1]}`"
         return " → ".join(f"`{v[1]}`" for v in val)
     def fmt_vars(vars):
-        if not vars: return ''
         return '<br>'.join(f"`{k}`: {fmt_val(v)}" for k, v in vars.items())
     def fmt_line(src, hits, vars):
-        src_short = src.split('\n')[0][:60]
-        if len(src.split('\n')[0]) > 60: src_short += '...'
+        src_short = src.partition('\n')[0]
+        if len(src_short)>60: src_short = src_short[:60]+'...'
         return f"| `{src_short}` | {hits} | {fmt_vars(vars)} |"
     parts = []
     for stack, trace in traces:
