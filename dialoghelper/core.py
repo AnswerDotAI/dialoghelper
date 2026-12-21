@@ -106,7 +106,7 @@ def add_html(
     _browser_comm(f"htmx.swap(document.body, {json.dumps(to_xml(content))}, {{swapStyle: 'none'}})").close()
 
 # %% #c4582c78
-def _target(dname=''):
+def _target(dname):
     return dict(kid=dh_settings.get('kid'), path=dname or None)
 
 # %% #dab9c929
@@ -118,10 +118,12 @@ async def list_dialogs(
     return await rget('dialogs', **_target(subpath), depth=depth)
 
 # %% #57ee78dd
-def _lnhashs_content(s, start_line=1, end_line=None):
-    "Render `s` as `lineno|hash|` prefixed lines, sliced by optional 1-based line range (`end_line` None or -1 for EOF)"
-    lines = [lnhash(i,l)+l for i,l in enumerate(s.splitlines(), 1)]
-    return '\n'.join(lines[start_line-1:len(lines) if end_line in (None,-1) else end_line])
+def _content(s, start_line=1, end_line=None, nums=False, lnhashs=False):
+    if not nums and not lnhashs and start_line==1 and end_line is None: return s
+    lines = s.replace('\r\n','\n').removesuffix('\n').split('\n') if s else []
+    lines = lines[start_line-1:None if end_line==-1 else end_line]
+    def fmt(i,l): return lnhash(i,l)+l if lnhashs else f'{i:6d} │ {l}' if nums else l
+    return '\n'.join(fmt(i,l) for i,l in enumerate(lines, start_line))
 
 # %% #9672dd87
 def _mid(id):
@@ -159,14 +161,7 @@ async def read_msg(
     found = await rget('messages', **_target(dname), id=id, n=n, relative=relative, raw_outputs=True if raw_outputs else None)
     if not found: return None
     res = AttrDict(found[0])
-    if lnhashs: res['content'] = _lnhashs_content(res['content'], start_line, end_line)
-    elif start_line!=1 or end_line is not None:
-        lines = res['content'].splitlines()
-        e = len(lines) if end_line in (None,-1) else end_line
-        lines = lines[start_line-1:e]
-        if nums: lines = [f'{i+start_line:6d} │ {l}' for i,l in enumerate(lines)]
-        res['content'] = '\n'.join(lines)
-    elif nums: res['content'] = '\n'.join(f'{i:6d} │ {l}' for i,l in enumerate(res['content'].splitlines(), 1))
+    res.content = _content(res.content, start_line, end_line, nums, lnhashs)
     return res
 
 # %% #c7d57efa
@@ -209,17 +204,17 @@ async def find_msgs(
         before=before, after=after, context=context, use_case=use_case, use_regex=use_regex, only_err=only_err, only_exp=only_exp,
         only_chg=only_chg, ids=','.join(_ids(ids)) if ids else None, limit=limit, headers_only=headers_only,
         header_section=header_section, include_skipped=include_skipped, raw_prompt_reply=as_xml)
-    res = []
-    for o in found:
-        flds = {'id','content','msg_type','exported'}
-        if include_output or o['msg_type']=='prompt': flds.add('output')
-        if include_meta: flds |= {'meta','skipped','pinned','bookmark','i_collapsed','o_collapsed','heading_collapsed'}
-        o = AttrDict({k:v for k,v in o.items() if k in flds})
-        if nums: o['content'] = '\n'.join(f'{i+1:6d} │ {l}' for i,l in enumerate(o['content'].splitlines()))
-        if trunc_in: o['content'] = trunc_ctr(o['content'], 160, marker='\n…\n')
-        if trunc_out and isinstance(o.get('output'), str) and o['msg_type']!='prompt': o['output'] = trunc_ctr(o['output'], 100, marker='\n…\n')
-        if headers_only: o['content'] = o['content'].split('\n', 1)[0] + ('\n<TRUNCATED>' if '\n' in o['content'] else '')
-        res.append(o)
+    flds = {'id','content','msg_type','exported'}
+    if include_meta: flds |= {'meta','skipped','pinned','bookmark','i_collapsed','o_collapsed','heading_collapsed'}
+    def project(m):
+        prompt = m['msg_type']=='prompt'
+        o = AttrDict({k:v for k,v in m.items() if k in flds or k=='output' and (include_output or prompt)})
+        if nums: o.content = _content(o.content, nums=True)
+        if trunc_in: o.content = trunc_ctr(o.content, 160, marker='\n…\n')
+        if trunc_out and not prompt and isinstance(o.get('output'), str): o.output = trunc_ctr(o.output, 100, marker='\n…\n')
+        if headers_only: o.content = o.content.split('\n', 1)[0] + ('\n<TRUNCATED>' if '\n' in o.content else '')
+        return o
+    res = [project(m) for m in found]
     return _msgs2xml(res) if as_xml else res
 
 # %% #9ff2a38e
@@ -304,15 +299,15 @@ async def view_msg(
     return res
 
 # %% #f1ee1903
-async def _apply_logged(command, mk_logs, dname=''):
-    res = await rpost('messages', _target(dname), **command) if command else {}
-    logs = mk_logs(res.get('path', '') if dname else '')
-    if logs: await add_msg('\n\n'.join(logs))
-    return res
-
-def _change_log(id, diff, path=''):
-    ref = f'#{path}/_{_mid(id)}' if path else f'#_{_mid(id)}'
-    return f'> Updated {ref}\n\n' + (f'```diff\n{diff}\n```' if diff else 'No changes.')
+async def _apply_logged(dname, op, changes, **kwargs):
+    res = await rpost('messages', _target(dname), op=op, **kwargs)
+    if not changes: return
+    path = res.get('path') if dname else None
+    def note(mid, text):
+        ref = f'#{path}/_{_mid(mid)}' if path else f'#_{_mid(mid)}'
+        if op=='delete': return f'> Deleted {ref}\n\n```\n{text}\n```'
+        return f'> Updated {ref}\n\n' + (f'```diff\n{text}\n```' if text else 'No changes.')
+    await add_msg('\n\n'.join(note(mid, text) for mid,text in changes))
 
 async def del_msgs(
     ids:str=None, # Comma-separated ids of message(s) to delete
@@ -323,10 +318,7 @@ async def del_msgs(
     ids = _ids(ids)
     if not ids: return []
     found = (await rget('messages', **_target(dname), ids=','.join(ids), context=0, include_skipped=True)) if log_changed else []
-    def _logs(path):
-        pfx = f'#{path}/' if path else '#'
-        return [f"> Deleted {pfx}_{_mid(m['id'])}\n\n```\n{m['content']}\n```" for m in found]
-    await _apply_logged(dict(op='delete', ids=ids), _logs, dname)
+    await _apply_logged(dname, 'delete', [(m['id'],m['content']) for m in found], ids=ids)
     return ids
 
 # %% #023dcb74
@@ -358,11 +350,12 @@ async def update_msg(
     if msg: kwargs |= msg.get('msg', msg)
     supplied_id = kwargs.pop('id', None)
     id = id or supplied_id or await _caller()
-    old = await read_msg(n=0, id=id, dname=dname) if log_changed else None
-    res = await rpost('messages', _target(dname), op='update', msgs=[dict(id=id, msg=kwargs)])
+    changes = []
     if log_changed:
+        old = (await read_msg(n=0, id=id, dname=dname)).content
         new = kwargs.get('content')
-        await add_msg(_change_log(id, str_diff(old['content'], old['content'] if new is None else new), res['path'] if dname else ''))
+        changes.append((id, str_diff(old, old if new is None else new)))
+    await _apply_logged(dname, 'update', changes, msgs=[dict(id=id, msg=kwargs)])
     return id
 
 # %% #73025e57
@@ -435,20 +428,12 @@ async def toggle_export(
     return {'success': True}
 
 # %% #334395f8
-def _toggle_comment(s):
-    "Comment every line when any is uncommented, else uncomment all"
-    lines = s.splitlines()
-    if any(l.strip() and not l.lstrip().startswith('#') for l in lines): return '\n'.join('# '+l for l in lines)
-    return '\n'.join(l[2:] if l.startswith('# ') else l[1:] if l.startswith('#') else l for l in lines)
-
 async def toggle_comment(
     id:str, # id of code message (or comma-separated ids) to toggle comments on
     dname:str='' # Dialog to toggle comments in; defaults to current dialog
 ) -> dict:
     "Toggle line comments on code message(s). If any lines are uncommented, comments all; otherwise uncomments all."
-    found = await rget('messages', **_target(dname), ids=','.join(_ids(id)), context=0, include_skipped=True)
-    msgs = [dict(id=m['id'], msg=dict(content=_toggle_comment(m['content']))) for m in found if m['msg_type']=='code']
-    if msgs: await rpost('messages', _target(dname), op='update', msgs=msgs)
+    await rpost('messages', _target(dname), op='transform', action='comment', ids=_ids(id))
     return {'success': True}
 
 # %% #f26259cf
@@ -554,7 +539,7 @@ returns:
 - For id list (or 'all'): list of (id,res) tuples for each message that changed or errored ("error: ..." as the res); unchanged messages are omitted"""
 
 # %% #ee87e70d
-def _msg_edit(f, name=None):
+def _msg_edit(f, name):
     async def wrapper(id:str|list[str], *args, out:bool=False, dname:str='', log_changed:bool=False, **kw):
         many = isinstance(id, list) or id=='all'
         ids = id if isinstance(id, list) else [id or await _caller()]
@@ -564,10 +549,10 @@ def _msg_edit(f, name=None):
         if id=='all': ids = [m['id'] for m in found]
         msgs = {m['id']:m for m in found}
         updates,diffs = [],[]
+        field = 'output' if out else 'content'
         async def _one(mid):
             msg = msgs.get(_mid(mid))
             if msg is None: return f"error: No message {mid}"
-            field = 'output' if out else 'content'
             text = msg.get(field, '')
             if not text: return f"error: Message has no {field}"
             try: new_text = await maybe_await(f(text, *args, **kw))
@@ -577,10 +562,10 @@ def _msg_edit(f, name=None):
             if log_changed: diffs.append((mid, diff))
             return diff or 'none: No changes.'
         results = [(mid, await _one(mid)) for mid in ids]
-        await _apply_logged(dict(op='update', msgs=updates) if updates else None, lambda p: [_change_log(mid, d, p) for mid, d in diffs], dname)
+        if updates: await _apply_logged(dname, 'update', diffs, msgs=updates)
         return [(mid, r) for mid,r in results if not r.startswith('none:')] if many else results[0][1]
     res = splice_sig(wrapper, f, 'text')
-    if name: res.__name__ = res.__qualname__ = name
+    res.__name__ = res.__qualname__ = name
     res.__doc__ = (f.__doc__ or '') + _msg_edit_doc
     return res
 
