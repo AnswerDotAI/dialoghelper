@@ -2,6 +2,13 @@
 
 <!-- do not remove -->
 
+## 0.2.60
+
+### Bug Fixes
+
+- Preserve message lines during edits ([#278](https://github.com/AnswerDotAI/dialoghelper/pull/278)), thanks to [@jph00](https://github.com/jph00)
+
+
 ## 0.2.59
 
 ### Bug Fixes
