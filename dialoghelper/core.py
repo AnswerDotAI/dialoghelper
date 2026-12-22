@@ -550,19 +550,19 @@ def _msg_edit(f, name):
         msgs = {m['id']:m for m in found}
         updates,diffs = [],[]
         field = 'output' if out else 'content'
-        async def _one(mid):
+        def _one(mid):
             msg = msgs.get(_mid(mid))
             if msg is None: return f"error: No message {mid}"
             text = msg.get(field, '')
             if not text: return f"error: Message has no {field}"
-            try: new_text = await maybe_await(f(text, *args, **kw))
+            try: new_text = f(text, *args, **kw)
             except ValueError as e: return f'error: {e}'
-            updates.append(dict(id=mid, msg={field: new_text}))
+            if new_text != text: updates.append(dict(id=mid, msg={field: new_text}))
             diff = str_diff(text, new_text)
             if log_changed: diffs.append((mid, diff))
             return diff or 'none: No changes.'
-        results = [(mid, await _one(mid)) for mid in ids]
-        if updates: await _apply_logged(dname, 'update', diffs, msgs=updates)
+        results = [(mid, _one(mid)) for mid in ids]
+        if updates or diffs: await _apply_logged(dname, 'update', diffs, msgs=updates)
         return [(mid, r) for mid,r in results if not r.startswith('none:')] if many else results[0][1]
     res = splice_sig(wrapper, f, 'text')
     res.__name__ = res.__qualname__ = name

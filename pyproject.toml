@@ -19,7 +19,7 @@ dependencies = [
   'jupyasyncclient>=0.2.33',
   'pyskills>=0.0.35',
   'rgapi>=0.1.8',
-  'exhash>=0.4.26',
+  'exhash>=0.4.28',
   'safecmd>=0.1.17',
   'httpx2', 'comm', 'pyjwt', 'tracefunc',
 ]

@@ -68,9 +68,6 @@ async def msg_exhash(
     Do NOT add a trailing `.` line — the string boundary ends the block. A trailing `.` will be inserted literally (with a warning)."""
     msg = await read_msgid(id=id, dname=dname)
     if not msg: return 'No such message.'
-    txt = msg['content']
-    edit = exhash(txt, cmds)
-    res = '\n'.join(edit['lines'])
-    upres = await update_msg(id=id, content=res, dname=dname)
-    assert not upres.startswith('error:'), f"Message update failed: {upres}"
-    return edit.format_diff()
+    edit = exhash(msg.content, cmds)
+    if (text := edit.text) != msg.content: await update_msg(id=id, content=text, dname=dname)
+    return edit.report()
