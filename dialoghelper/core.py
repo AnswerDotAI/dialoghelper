@@ -24,10 +24,8 @@ from fastcore.meta import splice_sig, delegates
 from fastcore.utils import *
 from fastcore.xtras import str_diff
 from inspect import currentframe
-import httpx2
 from comm import create_comm
 from urllib.parse import urlencode
-from jupyasyncclient import CommTransport, http_client, request_json
 from fastcore.tools import *
 from fastcore.nbio import item2xml
 
@@ -36,12 +34,15 @@ dh_settings = dict(kid=os.environ.get('JUPYGATE_KERNEL_ID'))
 
 # %% #d30b0b15
 def _http_options():
-    if dh_settings.get('kid'): return dict(base_url='http://rustygate', transport=CommTransport(), timeout=None)
+    if dh_settings.get('kid'):
+        from jupyasyncclient.http import CommTransport
+        return dict(base_url='http://rustygate', transport=CommTransport(), timeout=None)
     return dict(base_url=dh_settings.get('rusty') or os.environ['JUPYGATE_URL'], timeout=None)
 
 def _rg_path(path): return path if path.startswith('/') else f'/api/{path}'
 
 async def _rg(method, path, /, json=None, **params):
+    from jupyasyncclient.http import request_json
     return await request_json(method, _rg_path(path), json=json, params=params, **_http_options())
 
 # %% #44b47326
@@ -299,6 +300,10 @@ async def view_msg(
     return res
 
 # %% #f1ee1903
+async def _edit_targets(ids, dname):
+    return await rget('messages', **_target(dname), ids=None if ids=='all' else ','.join(ids),
+        context=0, include_skipped=ids!='all', raw_prompt_reply=True)
+
 async def _apply_logged(dname, op, changes, **kwargs):
     res = await rpost('messages', _target(dname), op=op, **kwargs)
     if not changes: return
@@ -317,7 +322,7 @@ async def del_msgs(
     "Delete exactly the named messages (a collapsed heading's hidden section stays). DO NOT USE THIS unless you have been explicitly instructed to delete messages."
     ids = _ids(ids)
     if not ids: return []
-    found = (await rget('messages', **_target(dname), ids=','.join(ids), context=0, include_skipped=True)) if log_changed else []
+    found = await _edit_targets(ids, dname) if log_changed else []
     await _apply_logged(dname, 'delete', [(m['id'],m['content']) for m in found], ids=ids)
     return ids
 
@@ -352,9 +357,9 @@ async def update_msg(
     id = id or supplied_id or await _caller()
     changes = []
     if log_changed:
-        old = (await read_msg(n=0, id=id, dname=dname)).content
         new = kwargs.get('content')
-        changes.append((id, str_diff(old, old if new is None else new)))
+        diff = '' if new is None else str_diff((await read_msgid(id, dname=dname)).content, new)
+        changes = [(id, diff)]
     await _apply_logged(dname, 'update', changes, msgs=[dict(id=id, msg=kwargs)])
     return id
 
@@ -542,28 +547,26 @@ returns:
 def _msg_edit(f, name):
     async def wrapper(id:str|list[str], *args, out:bool=False, dname:str='', log_changed:bool=False, **kw):
         many = isinstance(id, list) or id=='all'
-        ids = id if isinstance(id, list) else [id or await _caller()]
+        ids = id if many else [id or await _caller()]
         if not ids: return []
-        found = await rget('messages', **_target(dname), ids=None if id=='all' else ','.join(ids),
-            context=0, include_skipped=id!='all', raw_prompt_reply=True)
-        if id=='all': ids = [m['id'] for m in found]
-        msgs = {m['id']:m for m in found}
+        msgs = {m['id']:m for m in await _edit_targets(ids, dname)}
+        if ids=='all': ids = msgs
         updates,diffs = [],[]
         field = 'output' if out else 'content'
         def _one(mid):
             msg = msgs.get(_mid(mid))
             if msg is None: return f"error: No message {mid}"
-            text = msg.get(field, '')
-            if not text: return f"error: Message has no {field}"
+            if not (text := msg[field]): return f"error: Message has no {field}"
             try: new_text = f(text, *args, **kw)
             except ValueError as e: return f'error: {e}'
             if new_text != text: updates.append(dict(id=mid, msg={field: new_text}))
             diff = str_diff(text, new_text)
             if log_changed: diffs.append((mid, diff))
-            return diff or 'none: No changes.'
+            return diff
         results = [(mid, _one(mid)) for mid in ids]
         if updates or diffs: await _apply_logged(dname, 'update', diffs, msgs=updates)
-        return [(mid, r) for mid,r in results if not r.startswith('none:')] if many else results[0][1]
+        if many: return [(mid,r) for mid,r in results if r]
+        return results[0][1] or 'none: No changes.'
     res = splice_sig(wrapper, f, 'text')
     res.__name__ = res.__qualname__ = name
     res.__doc__ = (f.__doc__ or '') + _msg_edit_doc
@@ -601,6 +604,7 @@ async def run_prompt(
     body = dict(cell=msgid) if text is None else dict(text=text, msgid=msgid or await _caller())
     if tools is not None: body['tools'] = tools
     if mode is not None: body['mode'] = mode
+    from jupyasyncclient.http import http_client
     async with http_client(**_http_options()) as c, c.stream('POST', f"/api/kernels/{kid or dh_settings['kid']}/prompt", json=body) as r:
         r.raise_for_status()
         async for line in r.aiter_lines():
