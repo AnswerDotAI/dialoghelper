@@ -2,6 +2,13 @@
 
 <!-- do not remove -->
 
+## 0.2.61
+
+### Bug Fixes
+
+- Avoid rewriting unchanged messages and preserve final newlines ([#279](https://github.com/AnswerDotAI/dialoghelper/pull/279)), thanks to [@jph00](https://github.com/jph00)
+
+
 ## 0.2.60
 
 ### Bug Fixes
