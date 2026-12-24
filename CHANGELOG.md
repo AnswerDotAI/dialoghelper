@@ -2,6 +2,13 @@
 
 <!-- do not remove -->
 
+## 0.2.62
+
+### Bug Fixes
+
+- Preserve exported names and aliases when importing Gists ([#280](https://github.com/AnswerDotAI/dialoghelper/pull/280)), thanks to [@jph00](https://github.com/jph00)
+
+
 ## 0.2.61
 
 ### Bug Fixes
