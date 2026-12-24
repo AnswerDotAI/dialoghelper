@@ -23,7 +23,7 @@ dependencies = [
   'safecmd>=0.1.17',
   'httpx2', 'comm', 'pyjwt', 'tracefunc',
 ]
-version = "0.2.62"
+version = "0.2.63"
 
 [project.urls]
 Repository = "https://github.com/AnswerDotAI/dialoghelper"
