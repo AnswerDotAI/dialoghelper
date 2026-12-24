@@ -92,7 +92,10 @@ def import_string(
         return module
 
 # %% #27730708
-def mk_toollist(syms): return "\n".join(f"- &`{sym.__name__}`: {sym.__doc__}" for sym in syms if is_usable_tool(sym))
+def mk_toollist(syms):
+    "List usable tools by function name or by their exported names in a dict."
+    items = syms.items() if isinstance(syms, dict) else ((None,o) for o in syms)
+    return '\n'.join(f'- &`{name or sym.__name__}`: {sym.__doc__}' for name,sym in items if is_usable_tool(sym))
 
 # %% #4d3e1b46
 def import_gist(
@@ -108,14 +111,14 @@ def import_gist(
     module = import_string(fil['content'], mod_name)
     glbs = currentframe().f_back.f_globals
     if add_global: glbs[mod_name] = module
-    syms = getattr(module, '__all__', None)
-    if syms is None: syms = [o for o in dir(module) if not o.startswith('_')]
-    syms = [getattr(module, nm) for nm in syms]
-    if import_wildcard:
-        for sym in syms: glbs[sym.__name__] = sym
+    if not (import_wildcard or create_msg): return module
+    names = getattr(module, '__all__', None)
+    if names is None: names = [n for n in dir(module) if not n.startswith('_')]
+    exports = {n:getattr(module, n) for n in names}
+    if import_wildcard: glbs.update(exports)
     if create_msg:
-        pref = getattr(module, '__doc__', "Tools added to dialog:")
-        asyncio.ensure_future(add_msg(f"{pref}\n\n{mk_toollist(syms)}"))
+        pref = module.__doc__ or "Tools added to dialog:"
+        asyncio.ensure_future(add_msg(f"{pref}\n\n{mk_toollist(exports)}"))
     return module
 
 # %% #aab4330e
