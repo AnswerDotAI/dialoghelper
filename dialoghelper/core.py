@@ -272,7 +272,7 @@ async def read_msgid(
     add_to_dlg:bool=False, # Whether to add message content to current dialog (as a raw message)
     raw_outputs:bool=False # Return raw Jupyter output list for code cells and unformatted reply for prompts?
 ) -> dict|None:
-    """Get message `id`, or None when there's no such message. Message IDs can be view directly in LLM chat history/context, or found in `find_msgs` results.
+    """Get message `id`, or None when there's no such message. Find message IDs in the LLM chat history or in `find_msgs` results.
     Use `add_to_dlg` if the LLM or human may need to refer to the message content again later."""
     res = await read_msg(0, id=id, start_line=start_line, end_line=end_line, nums=nums, lnhashs=lnhashs, dname=dname, raw_outputs=raw_outputs)
     if add_to_dlg and res: await add_msg(res['content'], msg_type='raw')
@@ -292,7 +292,7 @@ async def view_msg(
 ) -> str:
     """Views the *content* of message `id`. Same as `read_msgid(...)['content']`, defaulting to `nums=True`.
     Use `add_to_dlg` if the LLM or human may need to refer to the message content again later."""
-    r = await read_msg(0, id=id, start_line=start_line, end_line=end_line, nums=nums, lnhashs=lnhashs, dname=dname)
+    r = await read_msgid(id, start_line=start_line, end_line=end_line, nums=nums, lnhashs=lnhashs, dname=dname)
     if not r: return 'No such message.'
     res = r['content']
     if incl_out and (o := r.get('output')): res += f"\n<out>\n{truncstr(o, 512) if trunc_out else o}\n</out>"
