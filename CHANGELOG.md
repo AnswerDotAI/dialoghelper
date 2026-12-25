@@ -2,6 +2,13 @@
 
 <!-- do not remove -->
 
+## 0.2.63
+
+### Bug Fixes
+
+- Render newly inserted Mermaid diagrams without rescanning the page ([#281](https://github.com/AnswerDotAI/dialoghelper/pull/281)), thanks to [@jph00](https://github.com/jph00)
+
+
 ## 0.2.62
 
 ### Bug Fixes
