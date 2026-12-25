@@ -388,16 +388,12 @@ mermaid_url = "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"
 
 def enable_mermaid():
     return Script(Safe("""
-if (window.mermaid) mermaid.run()
-else {
-    import('%s').then(m => {
-        window.mermaid = m.default;
-        window.mermaid.run();
-        htmx.onLoad(elt => {
-            if (elt.matches('div.mermaid, pre.mermaid') || htmx.findAll(elt, 'div.mermaid, pre.mermaid')) window.mermaid.run();
-        });
-    });
-}""" % mermaid_url), type="module")
+if (!window.mermaid) {
+    window.mermaid = (await import('%s')).default;
+    window.proc_htmx?.('.mermaid', el => mermaid.run({nodes:[el]}));
+}
+mermaid.run();
+""" % mermaid_url), type="module")
 
 # %% #f3d1e424
 def mermaid(code, cls="mermaid", **kwargs):
