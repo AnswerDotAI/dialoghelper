@@ -32,7 +32,7 @@ Documentation = "https://AnswerDotAI.github.io/dialoghelper"
 [project.optional-dependencies]
 capture = ['pillow']
 ast = ['ast-grep-cli', 'ast-grep-py']
-dev = ['fastship', 'rustygate>=0.1.53']
+dev = ['fastship', 'rustygate>=0.1.53', 'python-fasthtml>=0.15.14']
 
 [tool.setuptools.packages.find]
 include = ["dialoghelper"]
