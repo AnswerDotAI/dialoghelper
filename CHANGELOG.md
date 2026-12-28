@@ -2,6 +2,13 @@
 
 <!-- do not remove -->
 
+## 0.2.64
+
+### Breaking Changes
+
+- Address dialogs by name when running cells and prompts ([#282](https://github.com/AnswerDotAI/dialoghelper/pull/282)), thanks to [@jph00](https://github.com/jph00)
+
+
 ## 0.2.63
 
 ### Bug Fixes
