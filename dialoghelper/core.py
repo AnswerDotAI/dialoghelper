@@ -499,12 +499,7 @@ async def import_dlg(
     **kwargs
 )->str: # The copied messages, each under a `# msg <id>` header with its new id
     "Import a clean template, merging its selected physical frontmatter into the destination"
-    body = {'from': src_dname, 'content': content, 'msgid': msgid, 'position': position}
-    if set(kwargs)=={'ids'} and isinstance(kwargs['ids'], list): body['ids'] = kwargs['ids']
-    elif kwargs:
-        if isinstance(kwargs.get('ids'), list): kwargs['ids'] = ','.join(kwargs['ids'])
-        body['selection'] = kwargs
-    res = await rpost('import', _target(dname), **body)
+    res = await rpost('import', _target(dname), **{'from': src_dname, 'content': content, 'msgid': msgid, 'position': position, **kwargs})
     return '\n'.join(f"# msg {c['id']}\n{c['source']}" for c in res['cells'])
 
 
