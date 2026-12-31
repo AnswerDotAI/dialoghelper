@@ -2,6 +2,13 @@
 
 <!-- do not remove -->
 
+## 0.2.65
+
+### Bug Fixes
+
+- Send import filters in Rustygate's new message format ([#283](https://github.com/AnswerDotAI/dialoghelper/pull/283)), thanks to [@jph00](https://github.com/jph00)
+
+
 ## 0.2.64
 
 ### Breaking Changes
